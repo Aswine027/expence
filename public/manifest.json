@@ -1,6 +1,6 @@
 {
-  "name": "RupeeFlow — Expense Tracker",
-  "short_name": "RupeeFlow",
+  "name": "Aswin — Personal Expense Tracker",
+  "short_name": "Aswin",
   "description": "Sleek mobile-first personal expense tracker & budget manager in INR",
   "start_url": "/",
   "display": "standalone",

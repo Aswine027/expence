@@ -111,7 +111,7 @@ export default function App() {
               </div>
               <div>
                 <p className="text-[15px] font-extrabold tracking-tight text-[var(--text-primary)] leading-none">
-                  RupeeFlow
+                  Aswin
                 </p>
                 <p className="text-[10.5px] font-medium text-[var(--text-secondary)] mt-0.5">
                   Personal Tracker
