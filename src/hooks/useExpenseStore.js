@@ -5,6 +5,7 @@ const STORAGE_KEYS = {
   transactions: 'rupeeflow_v2_transactions',
   budgets: 'rupeeflow_v2_budgets',
   monthlyLimit: 'rupeeflow_v2_monthly_limit',
+  monthlyIncomes: 'rupeeflow_v2_monthly_incomes',
   goals: 'rupeeflow_v2_goals',
   theme: 'rupeeflow_v1_theme',
 };
@@ -51,6 +52,10 @@ export function useExpenseStore() {
     loadJSON(STORAGE_KEYS.monthlyLimit, 0)
   );
 
+  const [monthlyIncomes, setMonthlyIncomes] = useState(() =>
+    loadJSON(STORAGE_KEYS.monthlyIncomes, {})
+  );
+
   const [goals, setGoals] = useState(() => loadJSON(STORAGE_KEYS.goals, []));
 
   const [theme, setTheme] = useState(() => {
@@ -87,6 +92,17 @@ export function useExpenseStore() {
 
   useEffect(() => {
     try {
+      localStorage.setItem(
+        STORAGE_KEYS.monthlyIncomes,
+        JSON.stringify(monthlyIncomes)
+      );
+    } catch {
+      // ignore
+    }
+  }, [monthlyIncomes]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem(STORAGE_KEYS.goals, JSON.stringify(goals));
     } catch {
       // ignore
@@ -114,6 +130,13 @@ export function useExpenseStore() {
   }, [theme]);
 
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+
+  const setMonthlyIncome = (monthKey, amount) => {
+    setMonthlyIncomes((prev) => ({
+      ...prev,
+      [monthKey]: Math.max(0, Number(amount) || 0),
+    }));
+  };
 
   const addTransaction = (tx) => {
     const newTx = {
@@ -175,6 +198,7 @@ export function useExpenseStore() {
     setTransactions([]);
     setCategoryBudgets({});
     setMonthlyLimit(0);
+    setMonthlyIncomes({});
     setGoals([]);
   };
 
@@ -202,7 +226,7 @@ export function useExpenseStore() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `rupeeflow-expenses-${getTodayISO()}.csv`);
+    link.setAttribute('download', `aswin-expenses-${getTodayISO()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -213,10 +237,12 @@ export function useExpenseStore() {
     transactions,
     categoryBudgets,
     monthlyLimit,
+    monthlyIncomes,
     goals,
     theme,
     toggleTheme,
     setMonthlyLimit,
+    setMonthlyIncome,
     addTransaction,
     updateTransaction,
     deleteTransaction,

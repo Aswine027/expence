@@ -7,6 +7,8 @@ import {
   Sparkles,
   ChevronRight,
   Wallet,
+  PlusCircle,
+  FileDown,
 } from 'lucide-react';
 import { EXPENSE_CATEGORIES } from '../data/categories';
 import { formatINR, formatMonthLabel, getMonthKey } from '../utils/formatters';
@@ -18,6 +20,10 @@ export default function OverviewTab({
   transactions,
   selectedMonth,
   monthlyLimit,
+  monthlyIncome = 0,
+  onOpenMonthlyIncome,
+  onOpenDailyIncome,
+  onDownloadPDF,
   onQuickAddCategory,
   onSelectTransaction,
   onNavigateTab,
@@ -28,28 +34,35 @@ export default function OverviewTab({
     (t) => getMonthKey(t.date) === selectedMonth
   );
 
-  const monthIncome = monthTransactions
+  const dailyIncomeTotal = monthTransactions
     .filter((t) => t.type === 'income')
     .reduce((sum, t) => sum + t.amount, 0);
+
+  const totalIncome = monthlyIncome + dailyIncomeTotal;
 
   const monthExpense = monthTransactions
     .filter((t) => t.type === 'expense')
     .reduce((sum, t) => sum + t.amount, 0);
 
-  const netSavings = monthIncome - monthExpense;
+  const remainingBalance = totalIncome - monthExpense;
   const savingsRate =
-    monthIncome > 0 ? Math.round(((monthIncome - monthExpense) / monthIncome) * 100) : 0;
+    totalIncome > 0
+      ? Math.round(((totalIncome - monthExpense) / totalIncome) * 100)
+      : 0;
 
-  const limitPct = monthlyLimit > 0 ? Math.min(100, Math.round((monthExpense / monthlyLimit) * 100)) : 0;
+  const limitPct =
+    monthlyLimit > 0
+      ? Math.min(100, Math.round((monthExpense / monthlyLimit) * 100))
+      : 0;
   const remainingBudget = monthlyLimit - monthExpense;
 
-  // Days left in selected month (or total days if past/future month)
   const now = new Date();
   const [y, m] = selectedMonth.split('-').map(Number);
   const daysInMonth = new Date(y, m, 0).getDate();
-  const isCurrentMonth =
-    now.getFullYear() === y && now.getMonth() + 1 === m;
-  const daysLeft = isCurrentMonth ? Math.max(1, daysInMonth - now.getDate() + 1) : daysInMonth;
+  const isCurrentMonth = now.getFullYear() === y && now.getMonth() + 1 === m;
+  const daysLeft = isCurrentMonth
+    ? Math.max(1, daysInMonth - now.getDate() + 1)
+    : daysInMonth;
   const dailySafe = remainingBudget > 0 ? Math.round(remainingBudget / daysLeft) : 0;
 
   const recentTransactions = [...monthTransactions]
@@ -64,32 +77,41 @@ export default function OverviewTab({
     <div className="space-y-5 animate-pop-in">
       {/* Hero Fintech Balance Card */}
       <div className="relative overflow-hidden rounded-3xl p-5 bg-gradient-to-br from-[#0F172A] via-[#132238] to-[#0B2E26] text-white shadow-xl shadow-slate-950/20 border border-white/10">
-        {/* Ambient glows */}
         <div className="absolute -top-14 -right-12 w-40 h-40 rounded-full bg-emerald-500/25 blur-2xl pointer-events-none" />
         <div className="absolute -bottom-14 -left-10 w-36 h-36 rounded-full bg-teal-400/15 blur-2xl pointer-events-none" />
 
         <div className="relative z-10">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-[12px] font-medium text-slate-300">
-                Net Cashflow · {formatMonthLabel(selectedMonth)}
-              </span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-medium text-slate-300">
+              Available Balance · {formatMonthLabel(selectedMonth)}
+            </span>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onDownloadPDF}
+                title="Download Monthly PDF Report"
+                className="flex items-center gap-1 px-2.5 h-8 rounded-full bg-white/10 hover:bg-white/15 text-[11px] font-semibold transition-colors"
+              >
+                <FileDown className="w-3.5 h-3.5 text-emerald-300" />
+                <span>PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setHideBalance((v) => !v)}
+                aria-label={hideBalance ? 'Show amounts' : 'Hide amounts'}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center transition-colors"
+              >
+                {hideBalance ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setHideBalance((v) => !v)}
-              aria-label={hideBalance ? 'Show amounts' : 'Hide amounts'}
-              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center transition-colors"
-            >
-              {hideBalance ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
           </div>
 
           <div className="mt-2 flex items-baseline gap-2.5 flex-wrap">
             <h1 className="font-mono-num text-[32px] leading-tight font-bold tracking-tight">
-              {mask(formatINR(netSavings))}
+              {mask(formatINR(remainingBalance))}
             </h1>
-            {monthIncome > 0 && (
+            {totalIncome > 0 && (
               <span
                 className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                   savingsRate >= 0
@@ -97,22 +119,25 @@ export default function OverviewTab({
                     : 'bg-rose-400/20 text-rose-300'
                 }`}
               >
-                {savingsRate >= 0 ? `${savingsRate}% saved` : 'Over income'}
+                {savingsRate >= 0 ? `${savingsRate}% left` : 'Over income'}
               </span>
             )}
           </div>
 
           {/* Income vs Expense pills */}
-          <div className="grid grid-cols-2 gap-3 mt-5">
+          <div className="grid grid-cols-2 gap-3 mt-4">
             <div className="rounded-2xl bg-white/[0.07] border border-white/10 p-3 backdrop-blur-sm">
               <div className="flex items-center gap-1.5 text-emerald-300 text-[11px] font-semibold">
                 <div className="w-5 h-5 rounded-full bg-emerald-400/20 flex items-center justify-center">
                   <ArrowDownLeft className="w-3.5 h-3.5" />
                 </div>
-                <span>Income</span>
+                <span>Total Income</span>
               </div>
               <p className="font-mono-num text-[16px] font-bold mt-1.5">
-                {mask(formatINR(monthIncome))}
+                {mask(formatINR(totalIncome))}
+              </p>
+              <p className="text-[10px] text-slate-300/80 mt-0.5 truncate">
+                Monthly {mask(formatINR(monthlyIncome))} · Daily {mask(formatINR(dailyIncomeTotal))}
               </p>
             </div>
 
@@ -121,12 +146,36 @@ export default function OverviewTab({
                 <div className="w-5 h-5 rounded-full bg-rose-400/20 flex items-center justify-center">
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </div>
-                <span>Expense</span>
+                <span>Expenses</span>
               </div>
               <p className="font-mono-num text-[16px] font-bold mt-1.5">
                 {mask(formatINR(monthExpense))}
               </p>
+              <p className="text-[10px] text-slate-300/80 mt-0.5">
+                Reduced from income
+              </p>
             </div>
+          </div>
+
+          {/* Monthly Income & Daily Income Actions */}
+          <div className="grid grid-cols-2 gap-2.5 mt-3">
+            <button
+              type="button"
+              onClick={onOpenMonthlyIncome}
+              className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-[12px] font-bold text-emerald-200 active:scale-95 transition-all"
+            >
+              <Wallet className="w-3.5 h-3.5" />
+              <span>{monthlyIncome > 0 ? 'Edit Monthly Income' : '+ Monthly Income'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenDailyIncome}
+              className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-[12px] font-bold text-white active:scale-95 transition-all"
+            >
+              <PlusCircle className="w-3.5 h-3.5 text-teal-300" />
+              <span>Daily Income</span>
+            </button>
           </div>
         </div>
       </div>
@@ -242,7 +291,7 @@ export default function OverviewTab({
               No transactions in {formatMonthLabel(selectedMonth)}
             </p>
             <p className="text-[12px] text-[var(--text-secondary)] mt-1">
-              Tap the + button below to record your first expense or income.
+              Set your Monthly Income above or tap + below to log an expense.
             </p>
           </div>
         ) : (

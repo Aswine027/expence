@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Flame, CalendarDays, Smartphone, PieChart } from 'lucide-react';
+import { Flame, CalendarDays, Smartphone, PieChart, FileDown } from 'lucide-react';
 import { EXPENSE_CATEGORIES, getCategoryById } from '../data/categories';
 import {
   formatCompactINR,
@@ -9,7 +9,12 @@ import {
   getMonthKey,
 } from '../utils/formatters';
 
-export default function AnalyticsTab({ transactions, selectedMonth }) {
+export default function AnalyticsTab({
+  transactions,
+  selectedMonth,
+  monthlyIncomes = {},
+  onDownloadPDF,
+}) {
   const [activeCategoryId, setActiveCategoryId] = useState(null);
 
   const monthExpenses = transactions.filter(
@@ -44,9 +49,10 @@ export default function AnalyticsTab({ transactions, selectedMonth }) {
   const last6Months = getLastNMonthKeys(6, selectedMonth);
   const monthlySeries = last6Months.map((mk) => {
     const items = transactions.filter((t) => getMonthKey(t.date) === mk);
-    const inc = items
+    const txInc = items
       .filter((t) => t.type === 'income')
       .reduce((s, t) => s + t.amount, 0);
+    const inc = txInc + (monthlyIncomes[mk] || 0);
     const exp = items
       .filter((t) => t.type === 'expense')
       .reduce((s, t) => s + t.amount, 0);
@@ -95,8 +101,18 @@ export default function AnalyticsTab({ transactions, selectedMonth }) {
               {formatMonthLabel(selectedMonth)} · Tap slice to inspect
             </p>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
-            <PieChart className="w-4 h-4" />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onDownloadPDF}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[12px] font-bold active:scale-95 transition-transform"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              <span>PDF Report</span>
+            </button>
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+              <PieChart className="w-4 h-4" />
+            </div>
           </div>
         </div>
 

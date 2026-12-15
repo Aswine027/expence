@@ -4,6 +4,7 @@ import {
   Sun,
   Moon,
   Download,
+  FileDown,
   Trash2,
   Smartphone,
   CheckCircle2,
@@ -14,6 +15,7 @@ export default function SettingsSheet({
   onClose,
   theme,
   onToggleTheme,
+  onDownloadPDF,
   onExportCSV,
   onClearAll,
   transactionCount,
@@ -73,6 +75,30 @@ export default function SettingsSheet({
             <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-[var(--bg-card-elevated)] text-[var(--text-primary)]">
               Switch
             </span>
+          </button>
+
+          {/* Download Monthly PDF Report */}
+          <button
+            type="button"
+            onClick={() => {
+              onDownloadPDF();
+              onClose();
+            }}
+            className="w-full flex items-center justify-between p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] active:scale-[0.99] transition-transform"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center">
+                <FileDown className="w-5 h-5" />
+              </div>
+              <div className="text-left">
+                <p className="text-[14px] font-bold text-[var(--text-primary)]">
+                  Download Monthly PDF Report
+                </p>
+                <p className="text-[12px] text-[var(--text-secondary)]">
+                  Summary, category breakdown & transactions
+                </p>
+              </div>
+            </div>
           </button>
 
           {/* Export CSV */}

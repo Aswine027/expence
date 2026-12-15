@@ -14,14 +14,17 @@ import {
 import { useExpenseStore } from './hooks/useExpenseStore';
 import {
   formatMonthLabel,
+  getMonthKey,
   getTodayISO,
   shiftMonthKey,
 } from './utils/formatters';
+import { downloadMonthlyPDFReport } from './utils/pdfReport';
 import OverviewTab from './components/OverviewTab';
 import AnalyticsTab from './components/AnalyticsTab';
 import HistoryTab from './components/HistoryTab';
 import BudgetsTab from './components/BudgetsTab';
 import TransactionSheet from './components/TransactionSheet';
+import IncomeBalanceSheet from './components/IncomeBalanceSheet';
 import SettingsSheet from './components/SettingsSheet';
 
 const NAV_ITEMS = [
@@ -36,10 +39,12 @@ export default function App() {
     transactions,
     categoryBudgets,
     monthlyLimit,
+    monthlyIncomes,
     goals,
     theme,
     toggleTheme,
     setMonthlyLimit,
+    setMonthlyIncome,
     addTransaction,
     updateTransaction,
     deleteTransaction,
@@ -57,8 +62,11 @@ export default function App() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingTx, setEditingTx] = useState(null);
   const [quickCatId, setQuickCatId] = useState(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
 
+  const [incomeSheetOpen, setIncomeSheetOpen] = useState(false);
+  const [incomeSheetMode, setIncomeSheetMode] = useState('monthly');
+
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
   const showToast = (msg) => {
@@ -67,6 +75,17 @@ export default function App() {
       setToast((curr) => (curr === msg ? null : curr));
     }, 2400);
   };
+
+  const monthTransactions = transactions.filter(
+    (t) => getMonthKey(t.date) === selectedMonth
+  );
+  const currentMonthlyIncome = monthlyIncomes[selectedMonth] || 0;
+  const dailyIncomeTotal = monthTransactions
+    .filter((t) => t.type === 'income')
+    .reduce((sum, t) => sum + t.amount, 0);
+  const monthExpense = monthTransactions
+    .filter((t) => t.type === 'expense')
+    .reduce((sum, t) => sum + t.amount, 0);
 
   const openNewTransaction = (categoryId = null) => {
     setEditingTx(null);
@@ -86,15 +105,57 @@ export default function App() {
       showToast('Transaction updated');
     } else {
       addTransaction(txData);
-      showToast(
-        txData.type === 'income' ? 'Income added' : 'Expense recorded'
-      );
+      showToast(txData.type === 'income' ? 'Income added' : 'Expense recorded');
     }
   };
 
   const handleDeleteTransaction = (id) => {
     deleteTransaction(id);
     showToast('Transaction deleted');
+  };
+
+  const handleEditBalance = (targetBalance) => {
+    const currentBalance = currentMonthlyIncome + dailyIncomeTotal - monthExpense;
+    const diff = targetBalance - currentBalance;
+    if (Math.abs(diff) < 0.01) return;
+
+    if (diff > 0) {
+      addTransaction({
+        type: 'income',
+        amount: diff,
+        title: 'Daily Income (Balance Edit)',
+        category: 'freelance',
+        paymentMethod: 'Cash',
+        date: getTodayISO(),
+        note: 'Balance updated via Daily Income',
+      });
+    } else {
+      const decrease = Math.abs(diff);
+      if (currentMonthlyIncome >= decrease) {
+        setMonthlyIncome(selectedMonth, currentMonthlyIncome - decrease);
+      } else {
+        addTransaction({
+          type: 'expense',
+          amount: decrease,
+          title: 'Balance Adjustment',
+          category: 'other',
+          paymentMethod: 'Cash',
+          date: getTodayISO(),
+          note: 'Balance reduced via Edit Balance',
+        });
+      }
+    }
+    showToast('Balance updated');
+  };
+
+  const handleDownloadPDF = () => {
+    downloadMonthlyPDFReport({
+      selectedMonth,
+      transactions,
+      monthlyIncome: currentMonthlyIncome,
+      monthlyLimit,
+    });
+    showToast(`Downloaded ${formatMonthLabel(selectedMonth)} PDF`);
   };
 
   return (
@@ -178,6 +239,16 @@ export default function App() {
               transactions={transactions}
               selectedMonth={selectedMonth}
               monthlyLimit={monthlyLimit}
+              monthlyIncome={currentMonthlyIncome}
+              onOpenMonthlyIncome={() => {
+                setIncomeSheetMode('monthly');
+                setIncomeSheetOpen(true);
+              }}
+              onOpenDailyIncome={() => {
+                setIncomeSheetMode('daily');
+                setIncomeSheetOpen(true);
+              }}
+              onDownloadPDF={handleDownloadPDF}
               onQuickAddCategory={(catId) => openNewTransaction(catId)}
               onSelectTransaction={openEditTransaction}
               onNavigateTab={setActiveTab}
@@ -188,6 +259,8 @@ export default function App() {
             <AnalyticsTab
               transactions={transactions}
               selectedMonth={selectedMonth}
+              monthlyIncomes={monthlyIncomes}
+              onDownloadPDF={handleDownloadPDF}
             />
           )}
 
@@ -307,11 +380,31 @@ export default function App() {
           initialCategory={quickCatId}
         />
 
+        <IncomeBalanceSheet
+          isOpen={incomeSheetOpen}
+          initialMode={incomeSheetMode}
+          onClose={() => setIncomeSheetOpen(false)}
+          selectedMonth={selectedMonth}
+          currentMonthlyIncome={currentMonthlyIncome}
+          dailyIncomeTotal={dailyIncomeTotal}
+          monthExpense={monthExpense}
+          onSaveMonthlyIncome={(monthKey, amount) => {
+            setMonthlyIncome(monthKey, amount);
+            showToast('Monthly income saved');
+          }}
+          onAddDailyIncome={(tx) => {
+            addTransaction(tx);
+            showToast('Daily income added');
+          }}
+          onEditBalance={handleEditBalance}
+        />
+
         <SettingsSheet
           isOpen={settingsOpen}
           onClose={() => setSettingsOpen(false)}
           theme={theme}
           onToggleTheme={toggleTheme}
+          onDownloadPDF={handleDownloadPDF}
           onExportCSV={() => {
             exportCSV();
             showToast('CSV exported');
