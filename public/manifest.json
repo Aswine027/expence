@@ -1,12 +1,18 @@
 {
+  "id": "/",
   "name": "Aswin — Personal Expense Tracker",
   "short_name": "Aswin",
   "description": "Sleek mobile-first personal expense tracker & budget manager in INR",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0B0F17",
   "theme_color": "#10B981",
   "orientation": "portrait",
+  "categories": ["finance", "productivity"],
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
   "icons": [
     {
       "src": "/icon-192.png",
