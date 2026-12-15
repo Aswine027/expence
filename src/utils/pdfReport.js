@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { EXPENSE_CATEGORIES, getCategoryById } from '../data/categories';
-import { formatMonthLabel, getMonthKey, getTodayISO } from './formatters';
+import { getCycleInfo, getCycleKey, getTodayISO } from './formatters';
 
 function formatPdfRs(amount) {
   const num = Math.round(Number(amount) || 0);
@@ -10,6 +10,7 @@ function formatPdfRs(amount) {
 
 export function downloadMonthlyPDFReport({
   selectedMonth,
+  salaryDay = 5,
   transactions,
   monthlyIncome = 0,
   monthlyLimit = 0,
@@ -19,9 +20,10 @@ export function downloadMonthlyPDFReport({
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 14;
   const contentWidth = pageWidth - margin * 2;
+  const cycleInfo = getCycleInfo(selectedMonth, salaryDay);
 
   const monthTxs = transactions
-    .filter((t) => getMonthKey(t.date) === selectedMonth)
+    .filter((t) => getCycleKey(t.date, salaryDay) === selectedMonth)
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 
   const dailyIncomeTotal = monthTxs
@@ -55,7 +57,7 @@ export function downloadMonthlyPDFReport({
   doc.setFontSize(9.5);
   doc.setTextColor(203, 213, 225);
   doc.text(
-    `Period: ${formatMonthLabel(selectedMonth)}   |   Generated: ${getTodayISO()}`,
+    `Cycle: ${cycleInfo.rangeLabel}   |   Generated: ${getTodayISO()}`,
     margin + 14,
     21
   );

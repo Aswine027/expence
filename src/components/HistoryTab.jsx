@@ -4,14 +4,15 @@ import { ALL_CATEGORIES, getCategoryById } from '../data/categories';
 import {
   formatDateGroupLabel,
   formatINR,
-  formatMonthLabel,
-  getMonthKey,
+  getCycleInfo,
+  getCycleKey,
 } from '../utils/formatters';
 import TransactionItem from './TransactionItem';
 
 export default function HistoryTab({
   transactions,
   selectedMonth,
+  salaryDay = 5,
   onSelectTransaction,
 }) {
   const [query, setQuery] = useState('');
@@ -19,11 +20,14 @@ export default function HistoryTab({
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [scopeMonthOnly, setScopeMonthOnly] = useState(true);
 
+  const cycleInfo = getCycleInfo(selectedMonth, salaryDay);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return transactions
       .filter((t) => {
-        if (scopeMonthOnly && getMonthKey(t.date) !== selectedMonth) return false;
+        if (scopeMonthOnly && getCycleKey(t.date, salaryDay) !== selectedMonth)
+          return false;
         if (typeFilter !== 'all' && t.type !== typeFilter) return false;
         if (categoryFilter !== 'all' && t.category !== categoryFilter) return false;
         if (q) {
@@ -36,7 +40,15 @@ export default function HistoryTab({
         return true;
       })
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  }, [transactions, scopeMonthOnly, selectedMonth, typeFilter, categoryFilter, query]);
+  }, [
+    transactions,
+    scopeMonthOnly,
+    selectedMonth,
+    salaryDay,
+    typeFilter,
+    categoryFilter,
+    query,
+  ]);
 
   const grouped = useMemo(() => {
     const map = new Map();
@@ -110,7 +122,7 @@ export default function HistoryTab({
           }`}
         >
           <SlidersHorizontal className="w-3 h-3" />
-          <span>{scopeMonthOnly ? formatMonthLabel(selectedMonth) : 'All Months'}</span>
+          <span>{scopeMonthOnly ? cycleInfo.shortLabel : 'All Cycles'}</span>
         </button>
       </div>
 

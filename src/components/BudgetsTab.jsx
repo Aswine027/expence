@@ -1,13 +1,19 @@
 import { useState } from 'react';
 import { Pencil, Plus, Target, Trash2, Check, X, ShieldCheck } from 'lucide-react';
 import { EXPENSE_CATEGORIES } from '../data/categories';
-import { formatINR, formatMonthLabel, getMonthKey } from '../utils/formatters';
+import {
+  formatINR,
+  formatOrdinalDay,
+  getCycleInfo,
+  getCycleKey,
+} from '../utils/formatters';
 
 const GOAL_EMOJIS = ['🎯', '🛡️', '🏖️', '📱', '💻', '🚗', '🏠', '💍'];
 
 export default function BudgetsTab({
   transactions,
   selectedMonth,
+  salaryDay = 5,
   monthlyLimit,
   categoryBudgets,
   goals,
@@ -28,8 +34,10 @@ export default function BudgetsTab({
   const [goalTarget, setGoalTarget] = useState('');
   const [goalEmoji, setGoalEmoji] = useState('🎯');
 
+  const cycleInfo = getCycleInfo(selectedMonth, salaryDay);
+
   const monthExpenses = transactions.filter(
-    (t) => t.type === 'expense' && getMonthKey(t.date) === selectedMonth
+    (t) => t.type === 'expense' && getCycleKey(t.date, salaryDay) === selectedMonth
   );
   const totalSpent = monthExpenses.reduce((s, t) => s + t.amount, 0);
   const overallPct =
@@ -80,7 +88,7 @@ export default function BudgetsTab({
                 Monthly Budget Cap
               </h2>
               <p className="text-[11px] text-[var(--text-secondary)]">
-                {formatMonthLabel(selectedMonth)}
+                {cycleInfo.shortLabel} · Resets every {formatOrdinalDay(salaryDay)}
               </p>
             </div>
           </div>

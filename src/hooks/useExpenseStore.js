@@ -6,6 +6,8 @@ const STORAGE_KEYS = {
   budgets: 'rupeeflow_v2_budgets',
   monthlyLimit: 'rupeeflow_v2_monthly_limit',
   monthlyIncomes: 'rupeeflow_v2_monthly_incomes',
+  recurringSalary: 'rupeeflow_v2_recurring_salary',
+  salaryDay: 'rupeeflow_v2_salary_day',
   goals: 'rupeeflow_v2_goals',
   profilePhoto: 'rupeeflow_v2_profile_photo',
   theme: 'rupeeflow_v1_theme',
@@ -55,6 +57,14 @@ export function useExpenseStore() {
 
   const [monthlyIncomes, setMonthlyIncomes] = useState(() =>
     loadJSON(STORAGE_KEYS.monthlyIncomes, {})
+  );
+
+  const [recurringSalary, setRecurringSalary] = useState(() =>
+    loadJSON(STORAGE_KEYS.recurringSalary, 0)
+  );
+
+  const [salaryDay, setSalaryDayState] = useState(() =>
+    loadJSON(STORAGE_KEYS.salaryDay, 5)
   );
 
   const [goals, setGoals] = useState(() => loadJSON(STORAGE_KEYS.goals, []));
@@ -112,6 +122,25 @@ export function useExpenseStore() {
 
   useEffect(() => {
     try {
+      localStorage.setItem(
+        STORAGE_KEYS.recurringSalary,
+        JSON.stringify(recurringSalary)
+      );
+    } catch {
+      // ignore
+    }
+  }, [recurringSalary]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.salaryDay, JSON.stringify(salaryDay));
+    } catch {
+      // ignore
+    }
+  }, [salaryDay]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem(STORAGE_KEYS.goals, JSON.stringify(goals));
     } catch {
       // ignore
@@ -152,10 +181,26 @@ export function useExpenseStore() {
 
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
-  const setMonthlyIncome = (monthKey, amount) => {
+  const setSalaryDay = (day) => {
+    const safeDay = Math.min(28, Math.max(1, Number(day) || 5));
+    setSalaryDayState(safeDay);
+  };
+
+  const getMonthlyIncomeForCycle = (cycleKey) => {
+    if (Object.prototype.hasOwnProperty.call(monthlyIncomes, cycleKey)) {
+      return monthlyIncomes[cycleKey];
+    }
+    return recurringSalary || 0;
+  };
+
+  const setMonthlyIncome = (cycleKey, amount, repeatMonthly = true) => {
+    const safeAmount = Math.max(0, Number(amount) || 0);
+    if (repeatMonthly) {
+      setRecurringSalary(safeAmount);
+    }
     setMonthlyIncomes((prev) => ({
       ...prev,
-      [monthKey]: Math.max(0, Number(amount) || 0),
+      [cycleKey]: safeAmount,
     }));
   };
 
@@ -220,6 +265,7 @@ export function useExpenseStore() {
     setCategoryBudgets({});
     setMonthlyLimit(0);
     setMonthlyIncomes({});
+    setRecurringSalary(0);
     setGoals([]);
   };
 
@@ -259,11 +305,15 @@ export function useExpenseStore() {
     categoryBudgets,
     monthlyLimit,
     monthlyIncomes,
+    recurringSalary,
+    salaryDay,
     goals,
     profilePhoto,
     theme,
     toggleTheme,
     setMonthlyLimit,
+    setSalaryDay,
+    getMonthlyIncomeForCycle,
     setMonthlyIncome,
     setProfilePhoto,
     addTransaction,

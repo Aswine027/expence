@@ -14,8 +14,9 @@ import {
 } from 'lucide-react';
 import { useExpenseStore } from './hooks/useExpenseStore';
 import {
-  formatMonthLabel,
-  getMonthKey,
+  formatOrdinalDay,
+  getCycleInfo,
+  getCycleKey,
   getTodayISO,
   shiftMonthKey,
 } from './utils/formatters';
@@ -40,12 +41,14 @@ export default function App() {
     transactions,
     categoryBudgets,
     monthlyLimit,
-    monthlyIncomes,
+    salaryDay,
     goals,
     profilePhoto,
     theme,
     toggleTheme,
     setMonthlyLimit,
+    setSalaryDay,
+    getMonthlyIncomeForCycle,
     setMonthlyIncome,
     setProfilePhoto,
     addTransaction,
@@ -60,7 +63,9 @@ export default function App() {
   } = useExpenseStore();
 
   const [activeTab, setActiveTab] = useState('overview');
-  const [selectedMonth, setSelectedMonth] = useState(() => getTodayISO().slice(0, 7));
+  const [selectedMonth, setSelectedMonth] = useState(() =>
+    getCycleKey(getTodayISO(), salaryDay)
+  );
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingTx, setEditingTx] = useState(null);
@@ -79,10 +84,12 @@ export default function App() {
     }, 2400);
   };
 
+  const cycleInfo = getCycleInfo(selectedMonth, salaryDay);
+
   const monthTransactions = transactions.filter(
-    (t) => getMonthKey(t.date) === selectedMonth
+    (t) => getCycleKey(t.date, salaryDay) === selectedMonth
   );
-  const currentMonthlyIncome = monthlyIncomes[selectedMonth] || 0;
+  const currentMonthlyIncome = getMonthlyIncomeForCycle(selectedMonth);
   const dailyIncomeTotal = monthTransactions
     .filter((t) => t.type === 'income')
     .reduce((sum, t) => sum + t.amount, 0);
@@ -117,6 +124,12 @@ export default function App() {
     showToast('Transaction deleted');
   };
 
+  const handleChangeSalaryDay = (newDay) => {
+    setSalaryDay(newDay);
+    setSelectedMonth(getCycleKey(getTodayISO(), newDay));
+    showToast(`Cycle resets on the ${formatOrdinalDay(newDay)} of every month`);
+  };
+
   const handleEditBalance = (targetBalance) => {
     const currentBalance = currentMonthlyIncome + dailyIncomeTotal - monthExpense;
     const diff = targetBalance - currentBalance;
@@ -135,7 +148,7 @@ export default function App() {
     } else {
       const decrease = Math.abs(diff);
       if (currentMonthlyIncome >= decrease) {
-        setMonthlyIncome(selectedMonth, currentMonthlyIncome - decrease);
+        setMonthlyIncome(selectedMonth, currentMonthlyIncome - decrease, false);
       } else {
         addTransaction({
           type: 'expense',
@@ -154,11 +167,12 @@ export default function App() {
   const handleDownloadPDF = () => {
     downloadMonthlyPDFReport({
       selectedMonth,
+      salaryDay,
       transactions,
       monthlyIncome: currentMonthlyIncome,
       monthlyLimit,
     });
-    showToast(`Downloaded ${formatMonthLabel(selectedMonth)} PDF`);
+    showToast(`Downloaded ${cycleInfo.shortLabel} PDF`);
   };
 
   return (
@@ -173,9 +187,9 @@ export default function App() {
               type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="Change profile photo and settings"
-              className="flex items-center gap-2.5 text-left active:scale-95 transition-transform"
+              className="flex items-center gap-2 text-left active:scale-95 transition-transform min-w-0"
             >
-              <div className="relative w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white font-extrabold text-[18px] shadow-md shadow-emerald-500/25 overflow-hidden ring-2 ring-emerald-500/25">
+              <div className="relative w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white font-extrabold text-[18px] shadow-md shadow-emerald-500/25 overflow-hidden ring-2 ring-emerald-500/25 shrink-0">
                 {profilePhoto ? (
                   <img
                     src={profilePhoto}
@@ -189,36 +203,36 @@ export default function App() {
                   <Camera className="w-2.5 h-2.5 text-emerald-500" />
                 </span>
               </div>
-              <div>
-                <p className="text-[15px] font-extrabold tracking-tight text-[var(--text-primary)] leading-none">
+              <div className="min-w-0">
+                <p className="text-[14.5px] font-extrabold tracking-tight text-[var(--text-primary)] leading-none truncate">
                   Aswin
                 </p>
-                <p className="text-[10.5px] font-medium text-[var(--text-secondary)] mt-0.5">
+                <p className="text-[10px] font-medium text-[var(--text-secondary)] mt-0.5 truncate">
                   Personal Tracker
                 </p>
               </div>
             </button>
 
             {/* Right Controls */}
-            <div className="flex items-center gap-1.5">
-              {/* Month Pill Switcher */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {/* Cycle Pill Switcher */}
               <div className="flex items-center rounded-full bg-[var(--bg-card)] border border-[var(--border-subtle)] px-1 py-1">
                 <button
                   type="button"
                   onClick={() => setSelectedMonth((m) => shiftMonthKey(m, -1))}
-                  aria-label="Previous month"
-                  className="w-6 h-6 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-90"
+                  aria-label="Previous cycle"
+                  className="w-5 h-6 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-90"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <span className="text-[11.5px] font-bold text-[var(--text-primary)] px-1.5 min-w-[66px] text-center">
-                  {formatMonthLabel(selectedMonth)}
+                <span className="text-[10.5px] font-bold text-[var(--text-primary)] px-1 min-w-[74px] text-center whitespace-nowrap">
+                  {cycleInfo.shortLabel}
                 </span>
                 <button
                   type="button"
                   onClick={() => setSelectedMonth((m) => shiftMonthKey(m, 1))}
-                  aria-label="Next month"
-                  className="w-6 h-6 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-90"
+                  aria-label="Next cycle"
+                  className="w-5 h-6 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-90"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -257,6 +271,7 @@ export default function App() {
             <OverviewTab
               transactions={transactions}
               selectedMonth={selectedMonth}
+              salaryDay={salaryDay}
               monthlyLimit={monthlyLimit}
               monthlyIncome={currentMonthlyIncome}
               onOpenMonthlyIncome={() => {
@@ -278,7 +293,8 @@ export default function App() {
             <AnalyticsTab
               transactions={transactions}
               selectedMonth={selectedMonth}
-              monthlyIncomes={monthlyIncomes}
+              salaryDay={salaryDay}
+              getMonthlyIncomeForCycle={getMonthlyIncomeForCycle}
               onDownloadPDF={handleDownloadPDF}
             />
           )}
@@ -287,6 +303,7 @@ export default function App() {
             <HistoryTab
               transactions={transactions}
               selectedMonth={selectedMonth}
+              salaryDay={salaryDay}
               onSelectTransaction={openEditTransaction}
             />
           )}
@@ -295,6 +312,7 @@ export default function App() {
             <BudgetsTab
               transactions={transactions}
               selectedMonth={selectedMonth}
+              salaryDay={salaryDay}
               monthlyLimit={monthlyLimit}
               categoryBudgets={categoryBudgets}
               goals={goals}
@@ -404,13 +422,19 @@ export default function App() {
           initialMode={incomeSheetMode}
           onClose={() => setIncomeSheetOpen(false)}
           selectedMonth={selectedMonth}
+          salaryDay={salaryDay}
           currentMonthlyIncome={currentMonthlyIncome}
           dailyIncomeTotal={dailyIncomeTotal}
           monthExpense={monthExpense}
-          onSaveMonthlyIncome={(monthKey, amount) => {
-            setMonthlyIncome(monthKey, amount);
-            showToast('Monthly income saved');
+          onSaveMonthlyIncome={(cycleKey, amount, repeatMonthly) => {
+            setMonthlyIncome(cycleKey, amount, repeatMonthly);
+            showToast(
+              repeatMonthly
+                ? `Monthly salary saved (auto-credits every ${formatOrdinalDay(salaryDay)})`
+                : 'Cycle salary updated'
+            );
           }}
+          onChangeSalaryDay={handleChangeSalaryDay}
           onAddDailyIncome={(tx) => {
             addTransaction(tx);
             showToast('Daily income added');
@@ -423,6 +447,8 @@ export default function App() {
           onClose={() => setSettingsOpen(false)}
           theme={theme}
           onToggleTheme={toggleTheme}
+          salaryDay={salaryDay}
+          onChangeSalaryDay={handleChangeSalaryDay}
           profilePhoto={profilePhoto}
           onUpdateProfilePhoto={(photo) => {
             setProfilePhoto(photo);

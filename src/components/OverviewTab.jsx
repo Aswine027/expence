@@ -11,7 +11,12 @@ import {
   FileDown,
 } from 'lucide-react';
 import { EXPENSE_CATEGORIES } from '../data/categories';
-import { formatINR, formatMonthLabel, getMonthKey } from '../utils/formatters';
+import {
+  formatINR,
+  formatOrdinalDay,
+  getCycleInfo,
+  getCycleKey,
+} from '../utils/formatters';
 import TransactionItem from './TransactionItem';
 
 const QUICK_CATEGORIES = ['food', 'groceries', 'transport', 'bills', 'shopping'];
@@ -19,6 +24,7 @@ const QUICK_CATEGORIES = ['food', 'groceries', 'transport', 'bills', 'shopping']
 export default function OverviewTab({
   transactions,
   selectedMonth,
+  salaryDay = 5,
   monthlyLimit,
   monthlyIncome = 0,
   onOpenMonthlyIncome,
@@ -30,17 +36,19 @@ export default function OverviewTab({
 }) {
   const [hideBalance, setHideBalance] = useState(false);
 
-  const monthTransactions = transactions.filter(
-    (t) => getMonthKey(t.date) === selectedMonth
+  const cycleInfo = getCycleInfo(selectedMonth, salaryDay);
+
+  const cycleTransactions = transactions.filter(
+    (t) => getCycleKey(t.date, salaryDay) === selectedMonth
   );
 
-  const dailyIncomeTotal = monthTransactions
+  const dailyIncomeTotal = cycleTransactions
     .filter((t) => t.type === 'income')
     .reduce((sum, t) => sum + t.amount, 0);
 
   const totalIncome = monthlyIncome + dailyIncomeTotal;
 
-  const monthExpense = monthTransactions
+  const monthExpense = cycleTransactions
     .filter((t) => t.type === 'expense')
     .reduce((sum, t) => sum + t.amount, 0);
 
@@ -55,17 +63,10 @@ export default function OverviewTab({
       ? Math.min(100, Math.round((monthExpense / monthlyLimit) * 100))
       : 0;
   const remainingBudget = monthlyLimit - monthExpense;
+  const dailySafe =
+    remainingBudget > 0 ? Math.round(remainingBudget / cycleInfo.daysLeft) : 0;
 
-  const now = new Date();
-  const [y, m] = selectedMonth.split('-').map(Number);
-  const daysInMonth = new Date(y, m, 0).getDate();
-  const isCurrentMonth = now.getFullYear() === y && now.getMonth() + 1 === m;
-  const daysLeft = isCurrentMonth
-    ? Math.max(1, daysInMonth - now.getDate() + 1)
-    : daysInMonth;
-  const dailySafe = remainingBudget > 0 ? Math.round(remainingBudget / daysLeft) : 0;
-
-  const recentTransactions = [...monthTransactions]
+  const recentTransactions = [...cycleTransactions]
     .sort((a, b) => (a.date < b.date ? 1 : -1))
     .slice(0, 6);
 
@@ -82,9 +83,14 @@ export default function OverviewTab({
 
         <div className="relative z-10">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-slate-300">
-              Available Balance · {formatMonthLabel(selectedMonth)}
-            </span>
+            <div>
+              <span className="text-[12px] font-medium text-slate-300 block">
+                Available Balance · {cycleInfo.shortLabel}
+              </span>
+              <span className="text-[10px] text-emerald-300/80 font-medium">
+                Resets every {formatOrdinalDay(salaryDay)} of month
+              </span>
+            </div>
 
             <div className="flex items-center gap-1.5">
               <button
@@ -137,7 +143,7 @@ export default function OverviewTab({
                 {mask(formatINR(totalIncome))}
               </p>
               <p className="text-[10px] text-slate-300/80 mt-0.5 truncate">
-                Monthly {mask(formatINR(monthlyIncome))} · Daily {mask(formatINR(dailyIncomeTotal))}
+                Salary {mask(formatINR(monthlyIncome))} · Daily {mask(formatINR(dailyIncomeTotal))}
               </p>
             </div>
 
@@ -146,13 +152,13 @@ export default function OverviewTab({
                 <div className="w-5 h-5 rounded-full bg-rose-400/20 flex items-center justify-center">
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </div>
-                <span>Expenses</span>
+                <span>Expenses Spent</span>
               </div>
               <p className="font-mono-num text-[16px] font-bold mt-1.5">
                 {mask(formatINR(monthExpense))}
               </p>
               <p className="text-[10px] text-slate-300/80 mt-0.5">
-                Reduced from income
+                Refreshes on {formatOrdinalDay(salaryDay)}
               </p>
             </div>
           </div>
@@ -165,7 +171,7 @@ export default function OverviewTab({
               className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-[12px] font-bold text-emerald-200 active:scale-95 transition-all"
             >
               <Wallet className="w-3.5 h-3.5" />
-              <span>{monthlyIncome > 0 ? 'Edit Monthly Income' : '+ Monthly Income'}</span>
+              <span>{monthlyIncome > 0 ? 'Edit Monthly Salary' : '+ Monthly Salary'}</span>
             </button>
 
             <button
@@ -193,7 +199,7 @@ export default function OverviewTab({
             </div>
             <div>
               <p className="text-[13px] font-bold text-[var(--text-primary)]">
-                Monthly Spend Limit
+                Cycle Spend Limit
               </p>
               <p className="text-[11px] text-[var(--text-secondary)]">
                 {monthlyLimit <= 0
@@ -288,10 +294,10 @@ export default function OverviewTab({
         {recentTransactions.length === 0 ? (
           <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-6 text-center">
             <p className="text-[14px] font-semibold text-[var(--text-primary)]">
-              No transactions in {formatMonthLabel(selectedMonth)}
+              No transactions in {cycleInfo.shortLabel}
             </p>
             <p className="text-[12px] text-[var(--text-secondary)] mt-1">
-              Set your Monthly Income above or tap + below to log an expense.
+              Set your Monthly Salary above or tap + below to log an expense.
             </p>
           </div>
         ) : (

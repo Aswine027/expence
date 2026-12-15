@@ -4,21 +4,24 @@ import { EXPENSE_CATEGORIES, getCategoryById } from '../data/categories';
 import {
   formatCompactINR,
   formatINR,
-  formatMonthLabel,
+  getCycleInfo,
+  getCycleKey,
   getLastNMonthKeys,
-  getMonthKey,
 } from '../utils/formatters';
 
 export default function AnalyticsTab({
   transactions,
   selectedMonth,
-  monthlyIncomes = {},
+  salaryDay = 5,
+  getMonthlyIncomeForCycle,
   onDownloadPDF,
 }) {
   const [activeCategoryId, setActiveCategoryId] = useState(null);
 
+  const cycleInfo = getCycleInfo(selectedMonth, salaryDay);
+
   const monthExpenses = transactions.filter(
-    (t) => t.type === 'expense' && getMonthKey(t.date) === selectedMonth
+    (t) => t.type === 'expense' && getCycleKey(t.date, salaryDay) === selectedMonth
   );
 
   const totalExpense = monthExpenses.reduce((s, t) => s + t.amount, 0);
@@ -48,11 +51,12 @@ export default function AnalyticsTab({
   // 6-Month Cashflow trend
   const last6Months = getLastNMonthKeys(6, selectedMonth);
   const monthlySeries = last6Months.map((mk) => {
-    const items = transactions.filter((t) => getMonthKey(t.date) === mk);
+    const items = transactions.filter((t) => getCycleKey(t.date, salaryDay) === mk);
     const txInc = items
       .filter((t) => t.type === 'income')
       .reduce((s, t) => s + t.amount, 0);
-    const inc = txInc + (monthlyIncomes[mk] || 0);
+    const baseInc = getMonthlyIncomeForCycle ? getMonthlyIncomeForCycle(mk) : 0;
+    const inc = txInc + baseInc;
     const exp = items
       .filter((t) => t.type === 'expense')
       .reduce((s, t) => s + t.amount, 0);
@@ -83,8 +87,7 @@ export default function AnalyticsTab({
     .sort((a, b) => b.amount - a.amount);
 
   // Insights
-  const [sy, sm] = selectedMonth.split('-').map(Number);
-  const daysCount = new Date(sy, sm, 0).getDate();
+  const daysCount = cycleInfo.daysInCycle;
   const dailyAvg = totalExpense > 0 ? Math.round(totalExpense / daysCount) : 0;
   const topExpenseTx = [...monthExpenses].sort((a, b) => b.amount - a.amount)[0];
 
@@ -98,7 +101,7 @@ export default function AnalyticsTab({
               Expense Breakdown
             </h2>
             <p className="text-[11px] text-[var(--text-secondary)]">
-              {formatMonthLabel(selectedMonth)} · Tap slice to inspect
+              {cycleInfo.shortLabel} · Tap slice to inspect
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -119,7 +122,7 @@ export default function AnalyticsTab({
         {breakdown.length === 0 ? (
           <div className="py-10 text-center">
             <p className="text-[13px] font-medium text-[var(--text-secondary)]">
-              No expenses logged for {formatMonthLabel(selectedMonth)} yet.
+              No expenses logged for {cycleInfo.shortLabel} yet.
             </p>
           </div>
         ) : (

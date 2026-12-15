@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
-import { X, Check, Wallet, PlusCircle, Sliders, Calendar } from 'lucide-react';
+import { X, Check, Wallet, PlusCircle, Sliders, Calendar, Repeat } from 'lucide-react';
 import { PAYMENT_METHODS } from '../data/categories';
-import { formatINR, formatMonthLabel, getTodayISO } from '../utils/formatters';
+import {
+  formatINR,
+  formatOrdinalDay,
+  getCycleInfo,
+  getTodayISO,
+} from '../utils/formatters';
 
 const MONTHLY_PRESETS = [20000, 35000, 50000, 75000];
 const DAILY_QUICK_AMOUNTS = [200, 500, 1000, 2000];
@@ -11,10 +16,12 @@ export default function IncomeBalanceSheet({
   initialMode = 'monthly', // 'monthly' | 'daily' | 'balance'
   onClose,
   selectedMonth,
+  salaryDay = 5,
   currentMonthlyIncome,
   dailyIncomeTotal,
   monthExpense,
   onSaveMonthlyIncome,
+  onChangeSalaryDay,
   onAddDailyIncome,
   onEditBalance,
 }) {
@@ -22,6 +29,8 @@ export default function IncomeBalanceSheet({
 
   // Monthly Income state
   const [monthlyDraft, setMonthlyDraft] = useState('');
+  const [repeatMonthly, setRepeatMonthly] = useState(true);
+  const [salaryDayDraft, setSalaryDayDraft] = useState(salaryDay);
 
   // Daily Income state
   const [dailyAmount, setDailyAmount] = useState('');
@@ -33,19 +42,22 @@ export default function IncomeBalanceSheet({
   const [targetBalance, setTargetBalance] = useState('');
   const [error, setError] = useState('');
 
+  const cycleInfo = getCycleInfo(selectedMonth, salaryDay);
   const currentBalance = currentMonthlyIncome + dailyIncomeTotal - monthExpense;
 
   useEffect(() => {
     if (!isOpen) return;
     setMode(initialMode);
     setMonthlyDraft(currentMonthlyIncome > 0 ? String(currentMonthlyIncome) : '');
+    setRepeatMonthly(true);
+    setSalaryDayDraft(salaryDay);
     setDailyAmount('');
     setDailyTitle('');
     setDailyMethod('UPI');
     setDailyDate(getTodayISO());
     setTargetBalance(String(Math.round(currentBalance)));
     setError('');
-  }, [isOpen, initialMode, currentMonthlyIncome, currentBalance]);
+  }, [isOpen, initialMode, currentMonthlyIncome, currentBalance, salaryDay]);
 
   if (!isOpen) return null;
 
@@ -56,10 +68,13 @@ export default function IncomeBalanceSheet({
     e.preventDefault();
     const val = parseFloat(monthlyDraft);
     if (Number.isNaN(val) || val < 0) {
-      setError('Enter a valid monthly income amount (0 or higher)');
+      setError('Enter a valid monthly salary amount (0 or higher)');
       return;
     }
-    onSaveMonthlyIncome(selectedMonth, val);
+    if (salaryDayDraft !== salaryDay) {
+      onChangeSalaryDay?.(salaryDayDraft);
+    }
+    onSaveMonthlyIncome(selectedMonth, val, repeatMonthly);
     onClose();
   };
 
@@ -108,10 +123,10 @@ export default function IncomeBalanceSheet({
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-[17px] font-bold text-[var(--text-primary)]">
-              Income & Balance
+              Salary, Income & Balance
             </h2>
             <p className="text-[11.5px] text-[var(--text-secondary)]">
-              {formatMonthLabel(selectedMonth)} · Current Balance:{' '}
+              {cycleInfo.shortLabel} · Balance:{' '}
               <span className="font-mono-num font-bold text-[var(--text-primary)]">
                 {formatINR(currentBalance)}
               </span>
@@ -180,10 +195,10 @@ export default function IncomeBalanceSheet({
 
         {/* 1. Monthly Income Form */}
         {mode === 'monthly' && (
-          <form onSubmit={handleMonthlySubmit} className="space-y-4">
+          <form onSubmit={handleMonthlySubmit} className="space-y-3.5">
             <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-4 text-center">
               <label className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                Monthly Income ({formatMonthLabel(selectedMonth)})
+                Monthly Salary ({cycleInfo.shortLabel})
               </label>
               <div className="flex items-center justify-center gap-1 mt-1.5">
                 <span className="text-3xl font-bold text-emerald-500">₹</span>
@@ -221,9 +236,56 @@ export default function IncomeBalanceSheet({
               {error && <p className="text-xs text-rose-500 mt-2">{error}</p>}
             </div>
 
+            {/* Salary Day & Repeat */}
+            <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-3.5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-[12.5px] font-bold text-[var(--text-primary)]">
+                    Salary Credit / Reset Day
+                  </p>
+                  <p className="text-[11px] text-[var(--text-secondary)]">
+                    Expenses spent resets to ₹0 every {formatOrdinalDay(salaryDayDraft)}
+                  </p>
+                </div>
+                <select
+                  value={salaryDayDraft}
+                  onChange={(e) => setSalaryDayDraft(Number(e.target.value))}
+                  className="px-3 py-1.5 rounded-xl bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] text-[12.5px] font-bold text-[var(--text-primary)] focus:outline-none focus:border-emerald-500"
+                >
+                  {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
+                    <option key={d} value={d}>
+                      {formatOrdinalDay(d)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setRepeatMonthly((v) => !v)}
+                className="w-full flex items-center justify-between pt-2.5 border-t border-[var(--border-subtle)] text-left"
+              >
+                <div className="flex items-center gap-2">
+                  <Repeat className="w-4 h-4 text-emerald-500" />
+                  <span className="text-[12px] font-semibold text-[var(--text-primary)]">
+                    Auto-credit salary every month on {formatOrdinalDay(salaryDayDraft)}
+                  </span>
+                </div>
+                <span
+                  className={`w-10 h-5.5 rounded-full p-0.5 transition-colors flex items-center ${
+                    repeatMonthly
+                      ? 'bg-emerald-500 justify-end'
+                      : 'bg-slate-400/30 justify-start'
+                  }`}
+                >
+                  <span className="w-4.5 h-4.5 rounded-full bg-white shadow-sm" />
+                </span>
+              </button>
+            </div>
+
             <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-3.5 text-[12px] space-y-1.5">
               <div className="flex justify-between text-[var(--text-secondary)]">
-                <span>Monthly Base Income</span>
+                <span>Monthly Salary</span>
                 <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                   {formatINR(previewMonthlyNum)}
                 </span>
@@ -235,7 +297,7 @@ export default function IncomeBalanceSheet({
                 </span>
               </div>
               <div className="flex justify-between text-[var(--text-secondary)]">
-                <span>- Expenses Reduced</span>
+                <span>- Expenses Spent</span>
                 <span className="font-mono-num font-semibold text-rose-500">
                   -{formatINR(monthExpense)}
                 </span>
@@ -251,7 +313,7 @@ export default function IncomeBalanceSheet({
               className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold text-[15px] shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 active:scale-[0.98]"
             >
               <Check className="w-5 h-5" />
-              <span>Save Monthly Income</span>
+              <span>Save Monthly Salary</span>
             </button>
           </form>
         )}
@@ -371,7 +433,7 @@ export default function IncomeBalanceSheet({
           <form onSubmit={handleBalanceSubmit} className="space-y-4">
             <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-4 text-center">
               <label className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                Set New Balance ({formatMonthLabel(selectedMonth)})
+                Set New Balance ({cycleInfo.shortLabel})
               </label>
               <div className="flex items-center justify-center gap-1 mt-1.5">
                 <span className="text-3xl font-bold text-emerald-500">₹</span>

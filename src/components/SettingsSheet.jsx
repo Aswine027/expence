@@ -9,14 +9,18 @@ import {
   Smartphone,
   CheckCircle2,
   Camera,
+  CalendarClock,
 } from 'lucide-react';
 import { compressProfileImage } from '../utils/imageHelpers';
+import { formatOrdinalDay } from '../utils/formatters';
 
 export default function SettingsSheet({
   isOpen,
   onClose,
   theme,
   onToggleTheme,
+  salaryDay = 5,
+  onChangeSalaryDay,
   profilePhoto,
   onUpdateProfilePhoto,
   onDownloadPDF,
@@ -123,6 +127,35 @@ export default function SettingsSheet({
                 </button>
               )}
             </div>
+          </div>
+
+          {/* Salary Cycle Reset Day */}
+          <div className="w-full flex items-center justify-between p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)]">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-teal-500/15 text-teal-500 flex items-center justify-center">
+                <CalendarClock className="w-5 h-5" />
+              </div>
+              <div className="text-left">
+                <p className="text-[14px] font-bold text-[var(--text-primary)]">
+                  Salary Reset Day
+                </p>
+                <p className="text-[12px] text-[var(--text-secondary)]">
+                  Expenses refresh on the {formatOrdinalDay(salaryDay)}
+                </p>
+              </div>
+            </div>
+            <select
+              value={salaryDay}
+              onChange={(e) => onChangeSalaryDay?.(Number(e.target.value))}
+              aria-label="Salary cycle reset day"
+              className="px-3 py-1.5 rounded-xl bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] text-[12.5px] font-bold text-[var(--text-primary)] focus:outline-none focus:border-emerald-500"
+            >
+              {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
+                <option key={d} value={d}>
+                  {formatOrdinalDay(d)}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Theme */}
