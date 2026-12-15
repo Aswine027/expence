@@ -7,6 +7,7 @@ const STORAGE_KEYS = {
   monthlyLimit: 'rupeeflow_v2_monthly_limit',
   monthlyIncomes: 'rupeeflow_v2_monthly_incomes',
   goals: 'rupeeflow_v2_goals',
+  profilePhoto: 'rupeeflow_v2_profile_photo',
   theme: 'rupeeflow_v1_theme',
 };
 
@@ -58,6 +59,14 @@ export function useExpenseStore() {
 
   const [goals, setGoals] = useState(() => loadJSON(STORAGE_KEYS.goals, []));
 
+  const [profilePhoto, setProfilePhoto] = useState(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.profilePhoto) || null;
+    } catch {
+      return null;
+    }
+  });
+
   const [theme, setTheme] = useState(() => {
     try {
       return localStorage.getItem(STORAGE_KEYS.theme) || 'dark';
@@ -108,6 +117,18 @@ export function useExpenseStore() {
       // ignore
     }
   }, [goals]);
+
+  useEffect(() => {
+    try {
+      if (profilePhoto) {
+        localStorage.setItem(STORAGE_KEYS.profilePhoto, profilePhoto);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.profilePhoto);
+      }
+    } catch {
+      // ignore
+    }
+  }, [profilePhoto]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -239,10 +260,12 @@ export function useExpenseStore() {
     monthlyLimit,
     monthlyIncomes,
     goals,
+    profilePhoto,
     theme,
     toggleTheme,
     setMonthlyLimit,
     setMonthlyIncome,
+    setProfilePhoto,
     addTransaction,
     updateTransaction,
     deleteTransaction,

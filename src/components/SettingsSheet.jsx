@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   X,
   Sun,
@@ -8,21 +8,41 @@ import {
   Trash2,
   Smartphone,
   CheckCircle2,
+  Camera,
 } from 'lucide-react';
+import { compressProfileImage } from '../utils/imageHelpers';
 
 export default function SettingsSheet({
   isOpen,
   onClose,
   theme,
   onToggleTheme,
+  profilePhoto,
+  onUpdateProfilePhoto,
   onDownloadPDF,
   onExportCSV,
   onClearAll,
   transactionCount,
 }) {
   const [confirmClear, setConfirmClear] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const fileInputRef = useRef(null);
 
   if (!isOpen) return null;
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPhotoError('');
+    try {
+      const dataUrl = await compressProfileImage(file);
+      onUpdateProfilePhoto(dataUrl);
+    } catch (err) {
+      setPhotoError(err.message || 'Could not process image');
+    } finally {
+      e.target.value = '';
+    }
+  };
 
   return (
     <div
@@ -48,7 +68,63 @@ export default function SettingsSheet({
           </button>
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-3 max-h-[75dvh] overflow-y-auto no-scrollbar">
+          {/* Profile Photo */}
+          <div className="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="relative w-12 h-12 rounded-2xl overflow-hidden shrink-0 ring-2 ring-emerald-500/30 bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white font-extrabold text-xl">
+                {profilePhoto ? (
+                  <img
+                    src={profilePhoto}
+                    alt="Profile"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  '₹'
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-[14px] font-bold text-[var(--text-primary)] truncate">
+                  Aswin — Profile Photo
+                </p>
+                <p className="text-[11.5px] text-[var(--text-secondary)]">
+                  {profilePhoto ? 'Saved on device' : 'Upload from gallery or camera'}
+                </p>
+                {photoError && (
+                  <p className="text-[11px] text-rose-500 mt-0.5">{photoError}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[12px] font-bold active:scale-95 transition-transform"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                <span>{profilePhoto ? 'Change' : 'Add'}</span>
+              </button>
+              {profilePhoto && (
+                <button
+                  type="button"
+                  onClick={() => onUpdateProfilePhoto(null)}
+                  aria-label="Remove profile photo"
+                  className="p-2 rounded-xl bg-rose-500/10 text-rose-500 active:scale-95 transition-transform"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
           {/* Theme */}
           <button
             type="button"

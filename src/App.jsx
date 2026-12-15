@@ -10,6 +10,7 @@ import {
   Sun,
   Moon,
   SlidersHorizontal,
+  Camera,
 } from 'lucide-react';
 import { useExpenseStore } from './hooks/useExpenseStore';
 import {
@@ -41,10 +42,12 @@ export default function App() {
     monthlyLimit,
     monthlyIncomes,
     goals,
+    profilePhoto,
     theme,
     toggleTheme,
     setMonthlyLimit,
     setMonthlyIncome,
+    setProfilePhoto,
     addTransaction,
     updateTransaction,
     deleteTransaction,
@@ -165,10 +168,26 @@ export default function App() {
         {/* Sticky Top Header */}
         <header className="sticky top-0 z-30 pt-safe px-4 py-3 bg-[var(--bg-shell)]/85 backdrop-blur-xl border-b border-[var(--border-subtle)]">
           <div className="flex items-center justify-between gap-2">
-            {/* Brand */}
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white font-extrabold text-[18px] shadow-md shadow-emerald-500/25">
-                ₹
+            {/* Brand / Profile Avatar */}
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              aria-label="Change profile photo and settings"
+              className="flex items-center gap-2.5 text-left active:scale-95 transition-transform"
+            >
+              <div className="relative w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white font-extrabold text-[18px] shadow-md shadow-emerald-500/25 overflow-hidden ring-2 ring-emerald-500/25">
+                {profilePhoto ? (
+                  <img
+                    src={profilePhoto}
+                    alt="Aswin profile"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  '₹'
+                )}
+                <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[var(--bg-shell)] flex items-center justify-center">
+                  <Camera className="w-2.5 h-2.5 text-emerald-500" />
+                </span>
               </div>
               <div>
                 <p className="text-[15px] font-extrabold tracking-tight text-[var(--text-primary)] leading-none">
@@ -178,7 +197,7 @@ export default function App() {
                   Personal Tracker
                 </p>
               </div>
-            </div>
+            </button>
 
             {/* Right Controls */}
             <div className="flex items-center gap-1.5">
@@ -404,6 +423,11 @@ export default function App() {
           onClose={() => setSettingsOpen(false)}
           theme={theme}
           onToggleTheme={toggleTheme}
+          profilePhoto={profilePhoto}
+          onUpdateProfilePhoto={(photo) => {
+            setProfilePhoto(photo);
+            showToast(photo ? 'Profile photo updated' : 'Profile photo removed');
+          }}
           onDownloadPDF={handleDownloadPDF}
           onExportCSV={() => {
             exportCSV();
