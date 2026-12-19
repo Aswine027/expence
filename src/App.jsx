@@ -43,6 +43,7 @@ export default function App() {
     monthlyLimit,
     salaryDay,
     goals,
+    profileName,
     profilePhoto,
     theme,
     toggleTheme,
@@ -50,6 +51,7 @@ export default function App() {
     setSalaryDay,
     getMonthlyIncomeForCycle,
     setMonthlyIncome,
+    setProfileName,
     setProfilePhoto,
     addTransaction,
     updateTransaction,
@@ -168,6 +170,7 @@ export default function App() {
     downloadMonthlyPDFReport({
       selectedMonth,
       salaryDay,
+      profileName,
       transactions,
       monthlyIncome: currentMonthlyIncome,
       monthlyLimit,
@@ -193,7 +196,7 @@ export default function App() {
                 {profilePhoto ? (
                   <img
                     src={profilePhoto}
-                    alt="Aswin profile"
+                    alt={`${profileName} profile`}
                     className="w-full h-full object-cover"
                   />
                 ) : (
@@ -205,7 +208,7 @@ export default function App() {
               </div>
               <div className="min-w-0">
                 <p className="text-[14.5px] font-extrabold tracking-tight text-[var(--text-primary)] leading-none truncate">
-                  Aswin
+                  {profileName}
                 </p>
                 <p className="text-[10px] font-medium text-[var(--text-secondary)] mt-0.5 truncate">
                   Personal Tracker
@@ -449,6 +452,11 @@ export default function App() {
           onToggleTheme={toggleTheme}
           salaryDay={salaryDay}
           onChangeSalaryDay={handleChangeSalaryDay}
+          profileName={profileName}
+          onUpdateProfileName={(name) => {
+            setProfileName(name);
+            showToast('Display name updated');
+          }}
           profilePhoto={profilePhoto}
           onUpdateProfilePhoto={(photo) => {
             setProfilePhoto(photo);

@@ -9,6 +9,7 @@ const STORAGE_KEYS = {
   recurringSalary: 'rupeeflow_v2_recurring_salary',
   salaryDay: 'rupeeflow_v2_salary_day',
   goals: 'rupeeflow_v2_goals',
+  profileName: 'rupeeflow_v2_profile_name',
   profilePhoto: 'rupeeflow_v2_profile_photo',
   theme: 'rupeeflow_v1_theme',
 };
@@ -68,6 +69,14 @@ export function useExpenseStore() {
   );
 
   const [goals, setGoals] = useState(() => loadJSON(STORAGE_KEYS.goals, []));
+
+  const [profileName, setProfileNameState] = useState(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.profileName) || 'Aswin';
+    } catch {
+      return 'Aswin';
+    }
+  });
 
   const [profilePhoto, setProfilePhoto] = useState(() => {
     try {
@@ -149,6 +158,15 @@ export function useExpenseStore() {
 
   useEffect(() => {
     try {
+      localStorage.setItem(STORAGE_KEYS.profileName, profileName);
+    } catch {
+      // ignore
+    }
+    document.title = `${profileName} — Personal Expense Tracker`;
+  }, [profileName]);
+
+  useEffect(() => {
+    try {
       if (profilePhoto) {
         localStorage.setItem(STORAGE_KEYS.profilePhoto, profilePhoto);
       } else {
@@ -180,6 +198,11 @@ export function useExpenseStore() {
   }, [theme]);
 
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+
+  const setProfileName = (name) => {
+    const cleaned = String(name || '').trim();
+    setProfileNameState(cleaned || 'Aswin');
+  };
 
   const setSalaryDay = (day) => {
     const safeDay = Math.min(28, Math.max(1, Number(day) || 5));
@@ -293,7 +316,12 @@ export function useExpenseStore() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `aswin-expenses-${getTodayISO()}.csv`);
+    const safePrefix =
+      (profileName || 'aswin')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'user';
+    link.setAttribute('download', `${safePrefix}-expenses-${getTodayISO()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -308,6 +336,7 @@ export function useExpenseStore() {
     recurringSalary,
     salaryDay,
     goals,
+    profileName,
     profilePhoto,
     theme,
     toggleTheme,
@@ -315,6 +344,7 @@ export function useExpenseStore() {
     setSalaryDay,
     getMonthlyIncomeForCycle,
     setMonthlyIncome,
+    setProfileName,
     setProfilePhoto,
     addTransaction,
     updateTransaction,

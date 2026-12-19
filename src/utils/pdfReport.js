@@ -11,10 +11,12 @@ function formatPdfRs(amount) {
 export function downloadMonthlyPDFReport({
   selectedMonth,
   salaryDay = 5,
+  profileName = 'Aswin',
   transactions,
   monthlyIncome = 0,
   monthlyLimit = 0,
 }) {
+  const safeDisplayName = String(profileName || 'Aswin').trim() || 'Aswin';
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -51,7 +53,7 @@ export function downloadMonthlyPDFReport({
   doc.text('Rs', margin + 2.3, 14.8);
 
   doc.setFontSize(16);
-  doc.text('Aswin - Monthly Expense Report', margin + 14, 14);
+  doc.text(`${safeDisplayName} - Monthly Expense Report`, margin + 14, 14);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
@@ -272,12 +274,13 @@ export function downloadMonthlyPDFReport({
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184);
     doc.text(
-      `Aswin Expense Tracker  |  Page ${p} of ${totalPages}`,
+      `${safeDisplayName} Expense Tracker  |  Page ${p} of ${totalPages}`,
       pageWidth / 2,
       pageHeight - 8,
       { align: 'center' }
     );
   }
 
-  doc.save(`Aswin-Expense-Report-${selectedMonth}.pdf`);
+  const safeFileSlug = safeDisplayName.replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-|-$/g, '') || 'Expense';
+  doc.save(`${safeFileSlug}-Expense-Report-${selectedMonth}.pdf`);
 }
